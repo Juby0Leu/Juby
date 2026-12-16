@@ -1,0 +1,14 @@
+{
+  "name": "Arquivo Limiar - Teste",
+  "version": "0.0.1",
+  "manifest_version": 1,
+  "author": "Juby",
+  "description": "Teste de integração com Owlbear Rodeo",
+  "action": {
+    "title": "Arquivo Limiar",
+    "icon": "/icon.svg",
+    "popover": "/",
+    "width": 350,
+    "height": 320
+  }
+}
