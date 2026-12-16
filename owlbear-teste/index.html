@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arquivo Limiar — Teste</title>
+  <style>
+    body { background:#14171b; color:#fff; font:15px Arial,sans-serif; text-align:center; padding:16px; margin:0; }
+    h2 { margin:0 0 12px; }
+    #status { color:#b8c2ce; font-size:13px; }
+    #resultado { font-size:36px; font-weight:bold; margin:20px; }
+    button { background:#33383f; color:white; padding:12px; border:1px solid #777; border-radius:6px; cursor:pointer; width:100%; }
+    #feedback { color:#b8c2ce; font-size:12px; margin:12px 0 0; min-height:14px; }
+  </style>
+</head>
+<body>
+  <h2>Arquivo Limiar</h2>
+  <p id="status" role="status">Aguardando conexão...</p>
+  <div id="resultado" aria-live="polite">D20</div>
+  <button id="rolar" type="button">Rolar 1d20</button>
+  <p id="feedback" role="status"></p>
+  <script type="module">
+    import OBR from "@owlbear-rodeo/sdk";
+    const status = document.getElementById("status");
+    const resultado = document.getElementById("resultado");
+    const feedback = document.getElementById("feedback");
+
+    function conectar() {
+      status.textContent = "Conectado ao Owlbear!";
+    }
+
+    if (OBR.isAvailable) {
+      if (OBR.isReady) conectar();
+      else OBR.onReady(conectar);
+    } else {
+      status.textContent = "Modo de teste local";
+    }
+
+    document.getElementById("rolar").onclick = async () => {
+      const dado = Math.floor(Math.random() * 20) + 1;
+      resultado.textContent = dado;
+      feedback.textContent = "";
+
+      if (OBR.isAvailable && OBR.isReady) {
+        try {
+          await OBR.notification.show("Arquivo Limiar: " + dado);
+          feedback.textContent = "Notificação enviada.";
+        } catch {
+          feedback.textContent = "Não foi possível enviar a notificação.";
+        }
+      } else {
+        feedback.textContent = "Rolagem local.";
+      }
+    };
+  </script>
+</body>
+</html>
