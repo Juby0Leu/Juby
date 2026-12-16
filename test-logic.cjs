@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const storage=new Map(),elements=new Map(),node=()=>({innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},querySelectorAll(){return[]},addEventListener(){},dataset:{}});const doc={querySelector(k){if(!elements.has(k))elements.set(k,node());return elements.get(k)},querySelectorAll(){return[]},addEventListener(){}};
+const context=vm.createContext({document:doc,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},window:{scrollTo(){}},setTimeout:()=>0,clearTimeout(){},console,crypto:require('node:crypto').webcrypto});
+const js=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').split('<script>')[1].split('</script>')[0];vm.runInContext(js,context);
+function run(code){return vm.runInContext(code,context)}
+assert.equal(run('remaining(fresh())'),4);
+assert.equal(run('testRoll(0,5,(()=>{let r=[17,3];return ()=>r.shift()})()).total'),8);
+assert.equal(run('testRoll(3,5,(()=>{let r=[2,14,9];return ()=>r.shift()})()).total'),19);
+assert.equal(run('rollExpression("2d6+3",()=>4).total'),11);
+assert.throws(()=>run('rollExpression("0d6")'));
+assert.throws(()=>run('rollExpression("1000d6")'));
+assert.equal(run('calc("Combatente",{VIG:2,PRE:1},5).pv'),22);
+assert.equal(run('calc("Especialista",{VIG:2,PRE:1},5).pe'),4);
+assert.equal(run('calc("Ocultista",{VIG:2,PRE:1},5).san'),20);
+assert.equal(run('calc("Mundano",{VIG:2,PRE:1},0).pv'),10);
+run('begin();wizardNext()');assert.match(elements.get('#wizard-error').textContent,/Distribua/);
+run('draft.attrs={AGI:3,FOR:2,INT:1,PRE:1,VIG:2};wizardNext();draft.origin="Policial";draft.originSkills=["Luta","Percepção"];draft.originPower="Poder";wizardNext();draft.groupSkills=["Luta","Fortitude"];draft.freeSkills=["Investigação","Pontaria","Reflexos"];wizardNext();draft.name="Agente Teste";wizardNext()');
+assert.equal(run('a().resources.pv.max'),22);assert.equal(run('a().skills.Luta.rank'),5);assert.equal(run('a().skills.Pontaria.rank'),5);assert.equal(run('validAgent(a())'),true);assert.equal(run('a().abilities.length'),1);assert.equal(run('baseDefense(a())'),13);assert.equal(run('capacity(a())'),10);
+run('for(let t of TABS){tab=t;renderSheet()}');assert.match(elements.get('#main').innerHTML,/Dossiê pessoal/);
+run('rollSkill("Luta")');assert.equal(run('a().rolls.length'),1);assert.equal(JSON.parse(storage.get('arquivo-limiar-0.1')).agents[0].name,'Agente Teste');
+run('let copy=JSON.parse(JSON.stringify(a()));copy.attrs.AGI="bad"');assert.equal(run('validAgent(copy)'),false);
+console.log('PASS: atributos, zero em teste, dados, quatro classes, wizard, treino duplicado, ficha, validação, defesa, capacidade, abas, rolagens e persistência (DOM simulado).');
